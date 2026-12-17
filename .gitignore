@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# 编辑器/构建临时文件
+.screenshots/
+.vs/
+bin/
+obj/
+*.old

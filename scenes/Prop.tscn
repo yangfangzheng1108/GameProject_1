@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/Prop.cs" id="1_prop"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_prop"]
+size = Vector3(1, 1, 1)
+
+[node name="Prop" type="Node3D"]
+script = ExtResource("1_prop")
+
+[node name="Sprite" type="Sprite3D" parent="."]
+pixel_size = 0.0625
+centered = false
+texture_filter = 0
+alpha_cut = 1
+billboard = 1
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+shape = SubResource("BoxShape3D_prop")

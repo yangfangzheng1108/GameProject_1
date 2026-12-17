@@ -1,0 +1,207 @@
+[gd_scene format=3 uid="uid://ctna0aemcy83m"]
+
+[ext_resource type="Script" uid="uid://csmf45vvub8go" path="res://scripts/FollowCamera.cs" id="1_cam"]
+[ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/Prop.tscn" id="3_prop"]
+[ext_resource type="Shader" uid="uid://cq3ko3s1try88" path="res://shaders/tiled_ground.gdshader" id="4_shader"]
+[ext_resource type="Texture2D" uid="uid://lwdlsneyt8oh" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Ground Tileset/Tileset_Ground.png" id="5_grass"]
+[ext_resource type="Texture2D" uid="uid://c5oxp266xecm7" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Ground Tileset/Tileset_Road.png" id="6_road"]
+[ext_resource type="Texture2D" uid="uid://vgnsqlooqcrj" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Buildings/House_Hay_1.png" id="7_house1"]
+[ext_resource type="Texture2D" uid="uid://cfk7vx5xnhvkf" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Buildings/House_Hay_2.png" id="8_house2"]
+[ext_resource type="Texture2D" uid="uid://ccy3bnmwg6ypi" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Buildings/House_Hay_3.png" id="9_house3"]
+[ext_resource type="Texture2D" uid="uid://e3jswjkpt33f" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Buildings/CityWall_Gate_1.png" id="10_gate"]
+[ext_resource type="Texture2D" uid="uid://dkfgan7m4o7ia" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Buildings/Well_Hay_1.png" id="11_well"]
+[ext_resource type="Texture2D" uid="uid://c7a307du03u4" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Trees and Bushes/Tree_Emerald_1.png" id="12_tree1"]
+[ext_resource type="Texture2D" uid="uid://jm5yev7cne7s" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Trees and Bushes/Tree_Emerald_2.png" id="13_tree2"]
+[ext_resource type="Texture2D" uid="uid://baj5mb77hv4wa" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Trees and Bushes/Tree_Emerald_3.png" id="14_tree3"]
+[ext_resource type="Texture2D" uid="uid://dl4wkkksc2u7i" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Trees and Bushes/Bush_Emerald_1.png" id="15_bush1"]
+[ext_resource type="Texture2D" uid="uid://u0pwc2wice10" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Trees and Bushes/Bush_Emerald_2.png" id="16_bush2"]
+[ext_resource type="Texture2D" uid="uid://dg4nyu8g4m6l2" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Rocks/Rock_Brown_1.png" id="17_rock1"]
+[ext_resource type="Texture2D" uid="uid://wpos4uhnsrfj" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Rocks/Rock_Brown_2.png" id="18_rock2"]
+[ext_resource type="Texture2D" uid="uid://bxufkj1mufm7x" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/Barrel_Small_Empty.png" id="19_barrel"]
+[ext_resource type="Texture2D" uid="uid://dav8lb0e0antn" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/Crate_Medium_Closed.png" id="20_crate"]
+[ext_resource type="Texture2D" uid="uid://gj8ikjiicqbv" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/LampPost_3.png" id="21_lamp"]
+[ext_resource type="Texture2D" uid="uid://ohts05s7bp7e" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/Bench_1.png" id="22_bench"]
+[ext_resource type="Texture2D" uid="uid://bglx30mpf8rkk" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/Sign_1.png" id="23_sign"]
+[ext_resource type="Texture2D" uid="uid://bamwgqrgitrxm" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/HayStack_2.png" id="24_hay"]
+[ext_resource type="Texture2D" uid="uid://b2w2rqkm1g35x" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/Plant_2.png" id="25_plant"]
+[ext_resource type="Texture2D" uid="uid://bri4xipb8jy2i" path="res://The Fan-tasy Tileset (Free) 1.5.11/The Fan-tasy Tileset (Free)/Art/Props/Basket_Empty.png" id="26_basket"]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.45, 0.62, 0.78, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grass"]
+render_priority = 0
+shader = ExtResource("4_shader")
+shader_parameter/atlas = ExtResource("5_grass")
+shader_parameter/atlas_tiles = Vector2(12, 14)
+shader_parameter/base_tile = Vector2(0, 8)
+shader_parameter/variant_count = 6.0
+shader_parameter/tiles_per_unit = 1.0
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_grass"]
+material = SubResource("ShaderMaterial_grass")
+size = Vector2(400, 400)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_road"]
+render_priority = 0
+shader = ExtResource("4_shader")
+shader_parameter/atlas = ExtResource("6_road")
+shader_parameter/atlas_tiles = Vector2(6, 14)
+shader_parameter/base_tile = Vector2(0, 8)
+shader_parameter/variant_count = 1.0
+shader_parameter/tiles_per_unit = 1.0
+shader_parameter/tint = Color(1, 1, 1, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_road"]
+material = SubResource("ShaderMaterial_road")
+size = Vector2(5, 70)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(400, 2, 400)
+
+[node name="Main" type="Node3D" unique_id=1994477265]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1196555704]
+environment = SubResource("Environment_main")
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=960748950]
+mesh = SubResource("PlaneMesh_grass")
+
+[node name="Road" type="MeshInstance3D" parent="." unique_id=63696108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -8)
+mesh = SubResource("PlaneMesh_road")
+
+[node name="GroundCollision" type="StaticBody3D" parent="." unique_id=1394576365]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundCollision" unique_id=1635632639]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="Player" parent="." unique_id=1874182073 instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=846047819]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 10, 15)
+fov = 23.4
+size = 18.727
+near = 10.0
+far = 55.06
+script = ExtResource("1_cam")
+
+[node name="Props" type="Node3D" parent="." unique_id=6840511]
+
+[node name="HouseHay1" parent="Props" unique_id=1353945163 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, 7)
+SpriteTexture = ExtResource("7_house1")
+CollisionSize = Vector3(4.5, 5, 3)
+
+[node name="HouseHay2" parent="Props" unique_id=1102513098 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 3.5)
+SpriteTexture = ExtResource("8_house2")
+CollisionSize = Vector3(8, 5.5, 4)
+
+[node name="HouseHay3" parent="Props" unique_id=1164331988 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -5)
+SpriteTexture = ExtResource("9_house3")
+CollisionSize = Vector3(9.5, 6, 4.5)
+
+[node name="CityGate" parent="Props" unique_id=1108887778 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -16)
+SpriteTexture = ExtResource("10_gate")
+CollisionSize = Vector3(5, 5.5, 1.6)
+
+[node name="Well" parent="Props" unique_id=1284683650 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0, 8)
+SpriteTexture = ExtResource("11_well")
+CollisionSize = Vector3(2.6, 3, 2.6)
+
+[node name="Tree1a" parent="Props" unique_id=404629388 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, 9)
+SpriteTexture = ExtResource("12_tree1")
+CollisionSize = Vector3(1, 2.4, 1)
+
+[node name="Tree1b" parent="Props" unique_id=1844984535 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+SpriteTexture = ExtResource("12_tree1")
+CollisionSize = Vector3(1, 2.4, 1)
+
+[node name="Tree2a" parent="Props" unique_id=1945194141 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 1.5)
+SpriteTexture = ExtResource("13_tree2")
+CollisionSize = Vector3(1, 2.4, 1)
+
+[node name="Tree2b" parent="Props" unique_id=1673452212 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -11)
+SpriteTexture = ExtResource("13_tree2")
+CollisionSize = Vector3(1, 2.4, 1)
+
+[node name="Tree3a" parent="Props" unique_id=1103330507 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 2)
+SpriteTexture = ExtResource("14_tree3")
+CollisionSize = Vector3(1, 2.4, 1)
+
+[node name="Tree3b" parent="Props" unique_id=196275919 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -12)
+SpriteTexture = ExtResource("14_tree3")
+CollisionSize = Vector3(1, 2.4, 1)
+
+[node name="Bush1a" parent="Props" unique_id=1166221697 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0, 11.5)
+SpriteTexture = ExtResource("15_bush1")
+
+[node name="Bush1b" parent="Props" unique_id=1788317170 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0, 12.5)
+SpriteTexture = ExtResource("15_bush1")
+
+[node name="Bush2" parent="Props" unique_id=700674033 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 6.5)
+SpriteTexture = ExtResource("16_bush2")
+
+[node name="Rock1" parent="Props" unique_id=1971131856 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, 4.5)
+SpriteTexture = ExtResource("17_rock1")
+CollisionSize = Vector3(1.5, 0.8, 0.9)
+
+[node name="Rock2" parent="Props" unique_id=2118960046 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 8)
+SpriteTexture = ExtResource("18_rock2")
+CollisionSize = Vector3(1.5, 0.8, 0.9)
+
+[node name="LampPost1" parent="Props" unique_id=1633144316 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, 7.5)
+SpriteTexture = ExtResource("21_lamp")
+
+[node name="LampPost2" parent="Props" unique_id=1577180586 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, 1)
+SpriteTexture = ExtResource("21_lamp")
+
+[node name="Barrel" parent="Props" unique_id=2039390584 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.3, 0, 8)
+SpriteTexture = ExtResource("19_barrel")
+
+[node name="Crate" parent="Props" unique_id=589564702 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, 9.5)
+SpriteTexture = ExtResource("20_crate")
+
+[node name="Bench" parent="Props" unique_id=777847155 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, 4.8)
+SpriteTexture = ExtResource("22_bench")
+
+[node name="Sign" parent="Props" unique_id=1827500386 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 12.5)
+SpriteTexture = ExtResource("23_sign")
+
+[node name="HayStack" parent="Props" unique_id=1487376965 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, 2)
+SpriteTexture = ExtResource("24_hay")
+
+[node name="Plant" parent="Props" unique_id=2073876697 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, 6.8)
+SpriteTexture = ExtResource("25_plant")
+
+[node name="Basket" parent="Props" unique_id=273877216 instance=ExtResource("3_prop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 2.2)
+SpriteTexture = ExtResource("26_basket")
