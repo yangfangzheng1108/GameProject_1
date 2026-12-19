@@ -1,0 +1,70 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/Enemy.cs" id="1_enemy"]
+[ext_resource type="Texture2D" path="res://assets/characters/enemy_idle.png" id="2_idle"]
+[ext_resource type="Texture2D" path="res://assets/characters/enemy_walk.png" id="3_walk"]
+[ext_resource type="Texture2D" path="res://assets/characters/enemy_attack.png" id="4_attack"]
+[ext_resource type="Script" path="res://scripts/HealthBar.cs" id="5_healthbar"]
+[ext_resource type="Script" path="res://scripts/BlobShadow.cs" id="6_shadow"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
+radius = 0.42
+height = 2.1
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.42
+height = 2.1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_attack"]
+size = Vector3(1.6, 1.8, 1.6)
+
+[node name="Enemy" type="CharacterBody3D" groups=["enemies"]]
+script = ExtResource("1_enemy")
+IdleTexture = ExtResource("2_idle")
+WalkTexture = ExtResource("3_walk")
+AttackTexture = ExtResource("4_attack")
+SpriteTint = Color(1, 0.55, 0.5, 1)
+
+[node name="Shadow" type="Node3D" parent="."]
+script = ExtResource("6_shadow")
+
+[node name="Sprite" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)
+texture = ExtResource("2_idle")
+pixel_size = 0.0625
+centered = false
+offset = Vector2(-20, 0)
+texture_filter = 0
+alpha_cut = 1
+billboard = 0
+hframes = 4
+vframes = 4
+frame_coords = Vector2i(0, 3)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.05, 0)
+shape = SubResource("CapsuleShape3D_enemy")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+position = Vector3(0, 1.05, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="AttackHitbox" type="Area3D" parent="."]
+position = Vector3(0, 1.05, 0)
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="AttackHitbox"]
+shape = SubResource("BoxShape3D_attack")
+
+[node name="HealthBar" type="Node3D" parent="."]
+position = Vector3(0, 2.75, 0)
+script = ExtResource("5_healthbar")
+FillColor = Color(0.9, 0.25, 0.2, 1)

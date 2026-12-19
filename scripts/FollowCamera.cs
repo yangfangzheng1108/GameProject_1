@@ -43,7 +43,8 @@ public partial class FollowCamera : Camera3D
 
 	public override void _Process(double delta)
 	{
-		if (_target == null)
+		// 玩家死亡后会从场景中移除，此时停止跟随
+		if (_target == null || !IsInstanceValid(_target))
 		{
 			return;
 		}
