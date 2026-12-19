@@ -9,11 +9,12 @@ size = Vector3(1, 1, 1)
 script = ExtResource("1_prop")
 
 [node name="Sprite" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)
 pixel_size = 0.0625
 centered = false
 texture_filter = 0
 alpha_cut = 1
-billboard = 1
+billboard = 0
 
 [node name="Body" type="StaticBody3D" parent="."]
 
