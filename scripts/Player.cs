@@ -2,7 +2,7 @@ using Godot;
 
 /// <summary>
 /// 2.5D 角色控制器：在地面（XZ 平面）上移动并可以跳跃。
-/// 角色本体是 Sprite3D 广告牌（始终正对相机），按移动方向切换四方向帧动画。
+/// 角色本体是固定 -45° 倾角的 Sprite3D（不随相机转动），按移动方向切换四方向帧动画。
 /// </summary>
 public partial class Player : CharacterBody3D
 {
@@ -18,6 +18,8 @@ public partial class Player : CharacterBody3D
 	[Export] public float Gravity { get; set; } = 22.0f;
 	// 帧动画播放速度
 	[Export] public float AnimationFps { get; set; } = 9.0f;
+	// 跳跃输入缓冲时间（秒）：按键落在两个物理帧之间时也不会丢
+	[Export] public float JumpBufferTime { get; set; } = 0.12f;
 
 	[Export] public Texture2D IdleTexture { get; set; }
 	[Export] public Texture2D WalkTexture { get; set; }
@@ -34,6 +36,10 @@ public partial class Player : CharacterBody3D
 	private int _direction = DirectionDown;
 	private int _frame;
 	private float _frameTimer;
+	// 跳跃请求的剩余缓冲时间
+	private float _jumpBuffer;
+	// 本次跳跃是否已做过松键截断，保证长短跳只截断一次
+	private bool _jumpCut;
 
 	public override void _Ready()
 	{
@@ -43,15 +49,35 @@ public partial class Player : CharacterBody3D
 		_sprite.Vframes = FrameRows;
 		if (IdleTexture != null)
 		{
-			_sprite.Texture = IdleTexture;
+			ApplyTexture(IdleTexture);
 		}
 
 		UpdateSpriteFrame();
 	}
 
+	// 换图集时按单帧宽度重算偏移，保证底边中点始终对齐节点原点（脚踩地面）
+	private void ApplyTexture(Texture2D texture)
+	{
+		_sprite.Texture = texture;
+		Vector2 size = texture.GetSize();
+		_sprite.Centered = false;
+		_sprite.Offset = new Vector2(-size.X / FrameColumns * 0.5f, 0.0f);
+	}
+
+	// 用输入事件捕获跳跃按键：IsActionJustPressed 的边沿标记只在一个物理帧有效，
+	// 物理步与渲染帧错位时会被漏掉，事件驱动则不会丢按键
+	public override void _Input(InputEvent @event)
+	{
+		if (@event.IsActionPressed("jump"))
+		{
+			_jumpBuffer = JumpBufferTime;
+		}
+	}
+
 	public override void _PhysicsProcess(double delta)
 	{
 		float dt = (float)delta;
+		_jumpBuffer = Mathf.Max(0.0f, _jumpBuffer - dt);
 
 		// 输入转成世界方向。相机是 -45° 俯视，屏幕上方对应世界 -Z
 		Vector2 input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
@@ -76,18 +102,22 @@ public partial class Player : CharacterBody3D
 			{
 				vertical = -0.1f; // 轻微下压，保证稳定贴地
 			}
-			if (Input.IsActionJustPressed("jump"))
+			// 缓冲期内按下过跳跃就起跳，不再依赖当前帧的边沿状态
+			if (_jumpBuffer > 0.0f)
 			{
 				vertical = JumpVelocity;
+				_jumpBuffer = 0.0f;
+				_jumpCut = false;
 			}
 		}
 		else
 		{
 			vertical -= Gravity * dt;
-			// 松开跳跃键时提前下落，实现长短跳
-			if (Input.IsActionJustReleased("jump") && vertical > 0.0f)
+			// 松开跳跃键时提前下落，实现长短跳（每次跳跃只截断一次）
+			if (!_jumpCut && vertical > 0.0f && !Input.IsActionPressed("jump"))
 			{
 				vertical *= 0.45f;
+				_jumpCut = true;
 			}
 		}
 
@@ -115,7 +145,7 @@ public partial class Player : CharacterBody3D
 		Texture2D texture = walking ? WalkTexture : IdleTexture;
 		if (texture != null && _sprite.Texture != texture)
 		{
-			_sprite.Texture = texture;
+			ApplyTexture(texture);
 		}
 
 		if (walking)
