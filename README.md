@@ -21,10 +21,15 @@
 ```
 Main.tscn                         主场景（关卡）
 scenes/
-  Player.tscn                     玩家角色场景
+  Player.tscn                     玩家角色场景（含胶囊 Hurtbox / AttackHitbox / 头顶血条）
+  Enemy.tscn                      敌人场景（AI 追击攻击、胶囊 Hurtbox / AttackHitbox / 头顶血条）
   Prop.tscn                       通用道具场景（建筑 / 树木 / 石头 / 杂物）
 scripts/
-  Player.cs                       角色控制器
+  Player.cs                       角色控制器（移动 / 跳跃 / 攻击，血量无限）
+  Enemy.cs                        敌人 AI（追击 / 攻击 / 受伤）
+  EnemySpawner.cs                 敌人生成器（每秒在玩家周围生成一个敌人）
+  HealthBar.cs                    人物头顶血条
+  BlobShadow.cs                   角色脚下椭圆阴影（跳起时缩小变淡）
   FollowCamera.cs                 -45° 跟随相机
   Prop.cs                         道具自动配置（对齐 / 碰撞）
 shaders/
@@ -50,12 +55,17 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
 | --- | --- | --- | --- |
 | `player_idle.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
 | `player_walk.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
+| `player_attack.png` | 240 × 192 | 6 列 × 4 行 | 40 × 48 |
+| `enemy_idle.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
+| `enemy_walk.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
+| `enemy_attack.png` | 240 × 192 | 6 列 × 4 行 | 40 × 48 |
 
-- 帧与帧之间**不能留空隙、不能加边框**，整张图被均匀切成 4 × 4。
-- 行 = 朝向，固定顺序：第 1 行右、第 2 行左、第 3 行上（背面）、第 4 行下（正面）。
-- 列 = 动画帧：从左到右 0→3 循环播放，行走 9 帧/秒；待机固定用第 1 帧。
+- 帧与帧之间**不能留空隙、不能加边框**，整张图被均匀切成对应列数 × 4 行。
+- 行 = 朝向，固定顺序：第 1 行左、第 2 行右、第 3 行上（背面）、第 4 行下（正面）。
+- 列 = 动画帧：待机 / 行走为 4 列，从左到右 0→3 循环播放，行走 9 帧/秒，待机固定用第 1 帧；攻击（Slash）为 6 列，0→5 顺序播放一遍，14 帧/秒，其中第 2~4 帧（帧号 1~3）为伤害判定生效帧，玩家在生效帧内按面朝方向出刀。
 - 每个单帧里角色**脚底贴在本格底边**、水平居中，四周留出透明余量（40 × 48 里角色本体约占 20 × 40 像素，和现有碰撞胶囊 r=0.42、高 2.1 匹配）。
-- 单帧尺寸可以换（比如 32 × 32 或 64 × 64），但 4 × 4 的排布和行顺序不能变；换尺寸后角色在画面里的大小会跟着变，需要同步改 `Player.tscn → Sprite → pixel_size`（16 像素 = 1 世界单位，即 `1/16`）和胶囊尺寸。帧的左右居中偏移已由 `Player.cs` 自动按帧宽计算，无需手改 `offset`。
+- 单帧尺寸可以换（比如 32 × 32 或 64 × 64），但**行数固定 4 行、行顺序不能变**，待机 / 行走固定 4 列、攻击固定 6 列；换尺寸后角色在画面里的大小会跟着变，需要同步改 `Player.tscn` / `Enemy.tscn` 的 `Sprite → pixel_size`（16 像素 = 1 世界单位，即 `1/16`）和胶囊尺寸。帧的左右居中偏移已由脚本按 `贴图宽度 / 列数` 自动计算，无需手改 `offset`。
+- `player_attack.png` 由素材包里的 `Character_Slash.png` 原样复制而来；敌人素材默认复用玩家图集并通过 `SpriteTint` 染成偏红色，替换成专属 PNG 时保持同名同尺寸即可。
 
 ### 2. 建筑 / 植物 / 杂物（`assets/buildings|nature|props/`）
 
@@ -110,35 +120,112 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
 | --- | --- | --- |
 | `Speed` | 6 | 水平移动速度（格/秒） |
 | `Acceleration` | 45 | 地面加速度，越大起步越干脆 |
-| `AirAcceleration` | 20 | 空中加速度，控制空中微调能力 |
+| `AirAcceleration` | 45 | 空中加速度，默认与地面一致，起跳后可自由移动 |
 | `JumpVelocity` | 7.5 | 起跳初速度，决定跳跃高度 |
 | `Gravity` | 22 | 重力加速度，越大下落越快 |
 | `AnimationFps` | 9 | 行走帧动画播放速度 |
+| `AttackFps` | 14 | 攻击帧动画播放速度 |
+| `JumpBufferTime` | 0.12 | 跳跃输入缓冲时间 |
+| `AttackBufferTime` | 0.15 | 攻击输入缓冲时间 |
+| `AttackDamage` | 25 | 每次挥砍伤害 |
+| `AttackActiveStartFrame` / `AttackActiveEndFrame` | 1 / 3 | 判定盒生效的帧区间（6 帧里的第 2~4 帧） |
 | `IdleTexture` | 待机图集 | 4×4 四方向待机图 |
 | `WalkTexture` | 行走图集 | 4×4 四方向行走图 |
+| `AttackTexture` | 攻击图集 | 6×4 四方向挥砍图 |
 
 **主要逻辑**
 
-- `_Ready()`：取到 `Sprite` 子节点，设置 `Hframes = 4 / Vframes = 4`，初始化贴图与帧。
-- `ApplyTexture()`：换图集时按 `贴图宽度 / 4` 自动重算 `offset`，让单帧的水平中心对齐节点原点，所以替换不同帧宽的素材也不用改场景。
+- `_Ready()`：取到 `Sprite`、`AttackHitbox`、`AttackHitbox/Shape`、`HealthBar` 子节点，初始化贴图、血量和判定盒（默认关闭）。
+- `ApplyTexture()`：换图集时设置 `Hframes`（待机 / 行走 4 列、攻击 6 列）与 `Vframes = 4`，并按 `贴图宽度 / 列数` 自动重算 `offset`，让单帧的水平中心对齐节点原点，所以替换不同帧宽的素材也不用改场景。
+- `_Input()`：用输入事件缓冲 `jump` 与 `attack`（`J` 键）按键，避免物理帧与渲染帧错位、或多键同时按下时丢按键。
 - `_PhysicsProcess()`：
-  1. `Input.GetVector("move_left", "move_right", "move_forward", "move_back")` 取输入，转成世界方向 `(x, 0, z)`（屏幕上方 = 世界 -Z）；
-  2. 水平速度用 `MoveToward` 做平滑加减速（地面/空中加速度不同）；
-  3. 垂直方向：落地时可在按下跳跃键的瞬间获得 `JumpVelocity`；空中持续受 `Gravity`；松开跳跃键且仍在上升时速度乘 0.45，实现“长按跳得高、轻点跳得矮”；
-  4. `MoveAndSlide()` 执行移动，然后更新动画。
+  1. `Input.GetVector("move_left", "move_right", "move_forward", "move_back")` 取输入，转成世界方向 `(x, 0, z)`（屏幕上方 = 世界 -Z）；攻击期间（地面和空中）仍可按方向键正常移动，朝向锁定为出招方向；
+  2. 水平速度用 `MoveToward` 做平滑加减速（地面 / 空中加速度默认相同，空中也能自由移动）；
+  3. 垂直方向：落地时可在按下跳跃键的瞬间获得 `JumpVelocity`（攻击中不响应跳跃）；空中持续受 `Gravity`；松开跳跃键且仍在上升时速度乘 0.45，实现“长按跳得高、轻点跳得矮”；
+  4. `MoveAndSlide()` 执行移动，然后更新动画或推进攻击。
 - `UpdateDirection()`：按 X/Z 轴哪个分量更大，决定使用哪一行图集（右 / 左 / 背面 / 正面）。
-- `UpdateAnimation()`：在地面且有输入时循环播放行走帧（4 帧循环），否则回到待机第 0 帧。
+- `StartAttack() / UpdateAttack()`：切换到攻击图集，把 `AttackHitbox` 摆到面朝方向前方 1 格处；逐帧推进，仅在生效帧打开判定盒并检查重叠的 `Area`。命中敌人的胶囊 `Hurtbox` 时调用 `Enemy.TakeDamage(AttackDamage)`，同一刀对同一敌人只结算一次。
+- `UpdateAnimation()`：有移动输入时（地面或空中）循环播放行走帧（4 帧循环），否则回到待机第 0 帧。
+- `TakeDamage()`：由敌人攻击调用；玩家血量无限，不扣血、不会死亡，头顶血条始终保持满格。
 - `UpdateSpriteFrame()`：把 `FrameCoords` 设为 `(当前帧, 当前朝向行)`。
 
 **角色图集朝向约定**（`The Fan-tasy Tileset` 的排布）：
 
 | 行号 | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| 朝向 | 右 | 左 | 上（背面） | 下（正面） |
+| 朝向 | 左 | 右 | 上（背面） | 下（正面） |
 
 ---
 
-### 2. `scripts/FollowCamera.cs`（挂在 Main 的 Camera3D 上）
+### 2. `scripts/Enemy.cs`（挂在 Enemy 根节点）
+
+敌人控制器，继承 `CharacterBody3D`，逻辑与玩家对称：AI 只负责追击与出招，伤害靠 `AttackHitbox` 命中玩家 `Hurtbox` 结算。
+
+| 参数 | 默认值 | 作用 |
+| --- | --- | --- |
+| `Speed` / `Acceleration` / `Gravity` | 3.2 / 30 / 22 | 移动速度、加速度、重力 |
+| `AnimationFps` / `AttackFps` | 9 / 14 | 行走 / 攻击动画速度 |
+| `ChaseRange` | 20 | 发现并追击玩家的水平距离 |
+| `AttackRange` | 1.7 | 进入该距离后停止移动并出招 |
+| `AttackCooldown` | 1.0 | 一次攻击结束后的冷却时间 |
+| `AttackDamage` | 10 | 每次挥砍伤害 |
+| `MaxHealth` | 30 | 最大生命值 |
+| `AttackActiveStartFrame` / `AttackActiveEndFrame` | 1 / 3 | 判定生效帧区间 |
+| `SpriteTint` | (1, 0.55, 0.5) | 精灵着色，默认偏红以区分玩家 |
+| `IdleTexture` / `WalkTexture` / `AttackTexture` | 敌人图集 | 4×4 / 4×4 / 6×4 图集 |
+
+- 每物理帧通过分组 `player` 查找存活的玩家：在 `ChaseRange` 内朝玩家移动并播放行走动画；进入 `AttackRange` 且冷却结束后转向玩家播放 Slash 攻击动画。
+- 攻击生效帧打开 `AttackHitbox`，命中玩家 `Hurtbox` 时调用 `Player.TakeDamage(AttackDamage)`（同一刀只结算一次）。
+- `TakeDamage()`：被玩家攻击调用，扣血并刷新血条；血量归零调用 `Die()`，`QueueFree()` 从场景中消失。
+- 玩家死亡消失后 `FindPlayer()` 返回 null，敌人回到待机。
+
+---
+
+### 3. `scripts/HealthBar.cs`（挂在人物头顶的 HealthBar 节点）
+
+在空中用两块无光照 `QuadMesh`（深色背景 + 彩色填充）绘制血条，节点自身旋转 `-45°` 与角色精灵保持同一倾角，始终面向俯视相机。
+
+| 参数 | 默认值 | 作用 |
+| --- | --- | --- |
+| `Width` / `Height` | 1.3 / 0.16 | 填充条宽高（世界单位） |
+| `FillColor` | 玩家绿色 / 敌人红色 | 填充条颜色（在各自场景里设置） |
+
+- `SetRatio(ratio)`：按血量比例缩放填充条，并从左端开始缩短；玩家与敌人受伤时各自调用。
+
+---
+
+### 4. `scripts/BlobShadow.cs`（挂在角色脚下的 Shadow 节点）
+
+在角色脚下生成一块径向渐变的椭圆阴影，平铺在地面上（y=0.03，高于地面和土路），节点设为 `TopLevel` 不随角色升降。
+
+| 参数 | 默认值 | 作用 |
+| --- | --- | --- |
+| `Width` / `Depth` | 1.3 / 0.8 | 贴地时阴影的椭圆尺寸 |
+| `GroundY` | 0 | 地面高度 |
+| `GroundOffset` | (0, 0, -0.62) | 阴影中心相对角色节点的偏移；用来抵消角色帧底部约 7 像素透明留白，让阴影紧贴可见脚底 |
+| `MaxFadeHeight` | 3.0 | 角色跳到该高度时阴影达到最小、最淡 |
+| `MinScale` | 0.5 | 最高处的缩放比例 |
+| `MaxOpacity` / `MinOpacity` | 0.5 / 0.18 | 贴地与最高处的不透明度 |
+
+- 每帧把阴影的 `GlobalPosition` 设为角色水平位置 + 地面高度；按角色离地高度在 `MinScale ~ 1` 间缩放、在 `MaxOpacity ~ MinOpacity` 间淡出，跳跃越高阴影越小越淡。
+
+---
+
+### 5. `scripts/EnemySpawner.cs`（挂在 Main 的 Enemies 节点上）
+
+每隔 `SpawnInterval` 秒在玩家周围的环形范围内随机生成一个 `Enemy.tscn` 实例，敌人数量持续增长。
+
+| 参数 | 默认值 | 作用 |
+| --- | --- | --- |
+| `EnemyScene` | Enemy.tscn | 要生成的敌人场景 |
+| `SpawnInterval` | 1.0 | 生成间隔（秒），默认每秒生成一个 |
+| `MinSpawnRadius` / `MaxSpawnRadius` | 6 / 10 | 相对玩家的生成半径范围 |
+
+- 落点会用球形查询检测是否与建筑或角色重叠，重叠则重新随机选点（最多 8 次）。
+
+---
+
+### 6. `scripts/FollowCamera.cs`（挂在 Main 的 Camera3D 上）
 
 固定 -45° 俯视的透视跟随相机。
 
@@ -150,14 +237,14 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
 | `PixelSnap` | true | 把相机位置吸附到整屏幕像素；关闭后移动时像素画边缘会出现闪烁/锯齿抖动 |
 
 - `_Ready()`：通过分组 `player` 找到角色（`Player.tscn` 根节点已加入该组），按 `PitchDegrees` 与 `Distance` 算出相机在玩家后上方的固定偏移，并把相机旋转固定为 -45°。
-- `_Process()`：用指数平滑 `1 - exp(-Smoothing * dt)` 让相机追随玩家位置，帧率无关，只跟随位置不改变角度。
+- `_Process()`：用指数平滑 `1 - exp(-Smoothing * dt)` 让相机追随玩家位置，帧率无关，只跟随位置不改变角度；玩家死亡被移除后自动停止跟随。
 - `SnapToPixel()`：用 `渲染高度 / (2 × Distance × tan(fov/2))` 求出玩家深度处每世界单位对应的像素数，再沿相机的右 / 上方向把位置取整到 1 像素的整数倍（深度方向不吸附），保证画面每帧只做整像素平移，避免 Nearest 采样的像素画在亚像素移动时边缘反复跳变。
 
 > 视角本身由脚本控制（角度 `PitchDegrees`、距离 `Distance`），`Camera3D` 节点上的 `rotation_degrees` 不再参与计算；画面远近由 `Distance` 与 `fov` 共同决定，`near / far` 只需覆盖场景即可（当前 0.1 / 300）。
 
 ---
 
-### 3. `scripts/Prop.cs`（挂在 Prop 根节点）
+### 7. `scripts/Prop.cs`（挂在 Prop 根节点）
 
 所有建筑、树木、石头、杂物的通用脚本，负责把一张 PNG 正确“立”在地面上。
 
@@ -177,7 +264,7 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
 
 ---
 
-### 4. `shaders/tiled_ground.gdshader`
+### 8. `shaders/tiled_ground.gdshader`
 
 地面平铺 shader，`render_mode unshaded`（不受光照影响，保持像素画原色）。
 
@@ -206,6 +293,8 @@ Main (Node3D)                      场景根节点
 ├─ GroundCollision (StaticBody3D)
 │   └─ CollisionShape3D           400×2×400 的地面碰撞盒，顶面在 y=0
 ├─ Player (Player.tscn 实例)      出生点 (0, 0, 10)
+├─ Enemies (Node3D + EnemySpawner) 所有敌人实例的父节点，每秒在玩家周围生成一个新敌人
+│   └─ Enemy1 / Enemy2 / Enemy3 / Enemy4   初始四个敌人（Enemy.tscn 实例）
 ├─ Camera3D                       -45° 透视相机 + FollowCamera.cs
 └─ Props (Node3D)                 所有道具实例的父节点
     ├─ HouseHay1 / HouseHay2 / HouseHay3   三栋房屋（带碰撞）
@@ -228,6 +317,8 @@ Main (Node3D)                      场景根节点
 | `Road` | MeshInstance3D | 村庄主路，与草地使用同一个 shader，只换图集与参数 |
 | `GroundCollision` | StaticBody3D | 角色站立的物理地面 |
 | `Player` | CharacterBody3D（实例） | 玩家角色 |
+| `Enemies` | Node3D | 纯容器，统一管理所有敌人 |
+| 各敌人 | CharacterBody3D（Enemy.tscn 实例） | 会主动追击并挥砍玩家的敌人 |
 | `Camera3D` | Camera3D | 主摄像机，脚本控制跟随 |
 | `Props` | Node3D | 纯容器，方便统一移动/隐藏所有装饰 |
 | 各道具 | Node3D（Prop.tscn 实例） | 建筑/树木/杂物，脚本自动处理对齐与碰撞 |
@@ -235,9 +326,15 @@ Main (Node3D)                      场景根节点
 ### 2. `scenes/Player.tscn`
 
 ```
-Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / WalkTexture
+Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / WalkTexture / AttackTexture
+├─ Shadow (Node3D)         脚下椭圆阴影，挂 BlobShadow.cs，贴地跟随、跳起缩小变淡
 ├─ Sprite (Sprite3D)       角色贴图，固定 -45° 倾角
-└─ CollisionShape3D        CapsuleShape3D，半径 0.42、高 2.1，中心在 y=1.05（脚底在 y=0）
+├─ CollisionShape3D        CapsuleShape3D，半径 0.42、高 2.1，中心在 y=1.05（脚底在 y=0）
+├─ Hurtbox (Area3D)        受伤判定：layer 4（值 8），不主动监测、可被监测
+│   └─ CollisionShape3D    CapsuleShape3D，半径 0.42、高 2.1，中心在 y=1.05
+├─ AttackHitbox (Area3D)   攻击判定：mask 16（第 5 层，检测敌人 Hurtbox），运行时摆到面朝方向前方 1 格
+│   └─ Shape (CollisionShape3D)   BoxShape3D 1.6 × 1.8 × 1.6，由脚本在生效帧开关
+└─ HealthBar (Node3D)      头顶血条，挂 HealthBar.cs，绿色填充，位于 y=2.75
 ```
 
 `Sprite` 的关键属性：
@@ -245,7 +342,7 @@ Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / 
 | 属性 | 值 | 说明 |
 | --- | --- | --- |
 | `pixel_size` | 0.0625 | 16 像素 = 1 世界单位 |
-| `hframes / vframes` | 4 / 4 | 四方向 × 四帧 |
+| `hframes / vframes` | 4 / 4 | 四方向 × 四帧（脚本切到攻击图集时自动改为 6 列） |
 | `frame_coords` | (0, 3) | 初始为正面待机 |
 | `centered` / `offset` | false / 由脚本计算 | 底边中点对齐节点原点（脚踩地面）；偏移按单帧宽度自动设为 `(-帧宽/2, 0)` |
 | `alpha_cut` | Discard | 像素图使用 Alpha 裁剪，避免半透明排序问题 |
@@ -253,7 +350,27 @@ Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / 
 | `billboard` | Disabled | 关闭广告牌，精灵角度固定 |
 | `transform` | 绕 X 轴 -45° | 向后倾 45°，在画面中心与视线垂直 |
 
-### 3. `scenes/Prop.tscn`
+### 3. `scenes/Enemy.tscn`
+
+结构与 `Player.tscn` 相同，根节点为 `CharacterBody3D`、分组 `enemies`、挂 `Enemy.cs`，导出 `IdleTexture / WalkTexture / AttackTexture` 与 AI 参数。
+
+```
+Enemy (CharacterBody3D)    分组 enemies，挂 Enemy.cs
+├─ Shadow (Node3D)         脚下椭圆阴影，挂 BlobShadow.cs，贴地跟随、跳起缩小变淡
+├─ Sprite (Sprite3D)       敌人贴图，固定 -45° 倾角，Modulate = SpriteTint（偏红）
+├─ CollisionShape3D        CapsuleShape3D，半径 0.42、高 2.1，中心在 y=1.05
+├─ Hurtbox (Area3D)        受伤判定：layer 5（值 16），可被玩家 AttackHitbox 检测
+│   └─ CollisionShape3D    CapsuleShape3D，半径 0.42、高 2.1，中心在 y=1.05
+├─ AttackHitbox (Area3D)   攻击判定：mask 8（第 4 层，检测玩家 Hurtbox）
+│   └─ Shape (CollisionShape3D)   BoxShape3D 1.6 × 1.8 × 1.6，由脚本在生效帧开关
+└─ HealthBar (Node3D)      头顶血条，挂 HealthBar.cs，红色填充，位于 y=2.75
+```
+
+> 物理层约定：第 1 层是世界与角色身体；第 4 层（值 8）= 玩家 Hurtbox；第 5 层（值 16）= 敌人 Hurtbox。玩家 `AttackHitbox` 只 mask 16，敌人 `AttackHitbox` 只 mask 8，双方互不误伤。
+>
+> 角色身体碰撞与受伤判定使用 `CapsuleShape3D`（身体胶囊 r=0.42 / 高 2.1，Hurtbox 胶囊 r=0.42 / 高 2.1）；攻击判定 AttackHitbox 使用 `BoxShape3D`（1.6 × 1.8 × 1.6）。攻击命中由攻击判定盒与对方胶囊 Hurtbox 重叠来结算。
+
+### 4. `scenes/Prop.tscn`
 
 ```
 Prop (Node3D)             挂 Prop.cs
@@ -272,8 +389,9 @@ Prop (Node3D)             挂 Prop.cs
 | --- | --- |
 | `W` `A` `S` `D` 或方向键 | 四方向移动 |
 | `Space` | 跳跃（长按跳得更高，轻点跳得更矮） |
+| `J` | 挥砍攻击（按当前朝向出刀，命中前方敌人扣血） |
 
-输入映射在 `project.godot` 的 `[input]` 中：`move_left` / `move_right` / `move_forward` / `move_back` / `jump`。
+输入映射在 `project.godot` 的 `[input]` 中：`move_left` / `move_right` / `move_forward` / `move_back` / `jump` / `attack`。
 
 ---
 
@@ -282,6 +400,8 @@ Prop (Node3D)             挂 Prop.cs
 - **画面远近**：`Camera3D → FollowCamera → Distance`（越小越近），配合 `Camera3D → fov` 调整透视强弱（fov 越大透视越夸张）。
 - **相机倾斜角度**：`Camera3D → FollowCamera → PitchDegrees`（默认 45°）。
 - **手感**：`Player → Speed / JumpVelocity / Gravity / Acceleration`。
-- **角色大小**：`Player.tscn → Sprite → pixel_size`，同时要调整 `CollisionShape3D` 的胶囊尺寸。
+- **角色大小**：`Player.tscn → Sprite → pixel_size`，同时要调整 `CollisionShape3D` / `Hurtbox` 的胶囊尺寸。
+- **战斗数值**：`Player` 的 `AttackDamage`，`Enemy` 的 `MaxHealth / AttackDamage / AttackCooldown / Speed / ChaseRange / AttackRange`。
+- **敌人生成**：`Main.tscn → Enemies → EnemySpawner` 的 `SpawnInterval / MinSpawnRadius / MaxSpawnRadius`；初始敌人也可在 `Enemies` 下直接增删 `Enemy.tscn` 实例。
 - **地面风格**：修改 `Ground / Road` 的 ShaderMaterial 参数（换图集、换 `base_tile`、改 `variant_count`）。
 - **帧率**：帧率上限写在 `project.godot` 的 `application/run/max_fps = 60`。

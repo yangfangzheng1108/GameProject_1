@@ -26,6 +26,8 @@
 [ext_resource type="Texture2D" uid="uid://dvv5kdhoy8vfi" path="res://assets/props/haystack.png" id="24_hay"]
 [ext_resource type="Texture2D" uid="uid://pcf6e0gkfyd" path="res://assets/props/plant.png" id="25_plant"]
 [ext_resource type="Texture2D" uid="uid://dgqc8wdkrd3du" path="res://assets/props/basket.png" id="26_basket"]
+[ext_resource type="PackedScene" path="res://scenes/Enemy.tscn" id="27_enemy"]
+[ext_resource type="Script" uid="uid://0cm7dr1v7pgm" path="res://scripts/EnemySpawner.cs" id="28_spawner"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -83,9 +85,27 @@ shape = SubResource("BoxShape3D_ground")
 [node name="Player" parent="." unique_id=1874182073 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
 
+[node name="Enemies" type="Node3D" parent="." unique_id=453563569]
+script = ExtResource("28_spawner")
+EnemyScene = ExtResource("27_enemy")
+
+[node name="Enemy1" parent="Enemies" unique_id=133899477 instance=ExtResource("27_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 6.5)
+
+[node name="Enemy2" parent="Enemies" unique_id=1053529406 instance=ExtResource("27_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -4)
+
+[node name="Enemy3" parent="Enemies" unique_id=892467291 instance=ExtResource("27_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -6)
+
+[node name="Enemy4" parent="Enemies" unique_id=422589340 instance=ExtResource("27_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -9.5)
+
 [node name="Camera3D" type="Camera3D" parent="." unique_id=846047819]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 10, 15)
-fov = 56.4
+projection = 1
+fov = 37.8
+size = 17.818
 near = 10.0
 far = 65.32
 script = ExtResource("1_cam")
