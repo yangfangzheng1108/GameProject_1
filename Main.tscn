@@ -103,7 +103,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -9.5)
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=846047819]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 10, 15)
-fov = 56.4
+projection = 1
+fov = 37.8
+size = 17.818
 near = 10.0
 far = 65.32
 script = ExtResource("1_cam")
