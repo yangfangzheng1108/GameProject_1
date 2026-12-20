@@ -26,18 +26,20 @@ AttackTexture = ExtResource("4_attack")
 
 [node name="Shadow" type="Node3D" parent="." unique_id=2137602788]
 script = ExtResource("6_shadow")
+Width = 0.95
+Depth = 0.6
+GroundOffset = Vector3(0, 0, -0.295)
 
 [node name="Sprite" type="Sprite3D" parent="." unique_id=2090344974]
 transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)
 centered = false
-offset = Vector2(-20, 0)
-pixel_size = 0.0625
+offset = Vector2(-64, 0)
+pixel_size = 0.020833334
 alpha_cut = 1
 texture_filter = 0
 texture = ExtResource("2_idle")
-hframes = 4
+hframes = 30
 vframes = 4
-frame = 12
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=851414141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)

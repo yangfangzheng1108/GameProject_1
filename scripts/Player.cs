@@ -2,8 +2,8 @@ using Godot;
 using System.Collections.Generic;
 
 /// <summary>
-/// 2.5D 角色控制器：在地面（XZ 平面）上移动、跳跃并可以挥砍攻击。
-/// 角色本体是固定 -45° 倾角的 Sprite3D（不随相机转动），按移动方向切换四方向帧动画；攻击使用六帧 Slash 动画。
+/// 2.5D 角色控制器：在地面（XZ 平面）上移动、跳跃并可以出拳攻击。
+/// 角色本体是固定 -45° 倾角的 Sprite3D（不随相机转动），按移动方向切换四方向帧动画；攻击使用 30 帧 Punch 动画。
 /// 通过 AttackHitbox 命中敌人的 Hurtbox 造成伤害，自身通过 Hurtbox 承受敌人攻击，血量归零后消失。
 /// </summary>
 public partial class Player : CharacterBody3D
@@ -19,32 +19,34 @@ public partial class Player : CharacterBody3D
 	// 重力加速度
 	[Export] public float Gravity { get; set; } = 22.0f;
 	// 行走帧动画播放速度
-	[Export] public float AnimationFps { get; set; } = 9.0f;
+	[Export] public float AnimationFps { get; set; } = 24.0f;
+	// 待机帧动画播放速度
+	[Export] public float IdleFps { get; set; } = 12.0f;
 	// 攻击帧动画播放速度
-	[Export] public float AttackFps { get; set; } = 14.0f;
+	[Export] public float AttackFps { get; set; } = 36.0f;
 	// 跳跃输入缓冲时间（秒）：按键落在两个物理帧之间时也不会丢
 	[Export] public float JumpBufferTime { get; set; } = 0.12f;
 	// 攻击输入缓冲时间（秒）
 	[Export] public float AttackBufferTime { get; set; } = 0.15f;
 	// 每次攻击造成的伤害
 	[Export] public int AttackDamage { get; set; } = 25;
-	// 挥砍判定生效的帧区间（含首尾，帧号从 0 开始）
-	[Export] public int AttackActiveStartFrame { get; set; } = 1;
-	[Export] public int AttackActiveEndFrame { get; set; } = 3;
+	// 出拳判定生效的帧区间（含首尾，帧号从 0 开始）
+	[Export] public int AttackActiveStartFrame { get; set; } = 10;
+	[Export] public int AttackActiveEndFrame { get; set; } = 14;
 
 	[Export] public Texture2D IdleTexture { get; set; }
 	[Export] public Texture2D WalkTexture { get; set; }
 	[Export] public Texture2D AttackTexture { get; set; }
 
-	// 素材角色图为 4 行，每行一个朝向，顺序为：左、右、上（背面）、下（正面）
-	// 待机 / 行走为 4 列，攻击（Slash）为 6 列，列数由贴图宽度 / 单帧宽度得出
+	// Gamer 角色素材图为 4 行，每行一个朝向，顺序为：下（正面）、上（背面）、左、右
+	// 待机 / 行走 / 攻击（Punch）均为 30 列，列数由贴图宽度 / 单帧宽度得出
 	private const int FrameRows = 4;
-	private const int IdleWalkColumns = 4;
-	private const int AttackColumns = 6;
-	private const int DirectionLeft = 0;
-	private const int DirectionRight = 1;
-	private const int DirectionUp = 2;
-	private const int DirectionDown = 3;
+	private const int IdleWalkColumns = 30;
+	private const int AttackColumns = 30;
+	private const int DirectionDown = 0;
+	private const int DirectionUp = 1;
+	private const int DirectionLeft = 2;
+	private const int DirectionRight = 3;
 
 	private Sprite3D _sprite;
 	private Area3D _attackHitbox;
@@ -315,10 +317,12 @@ public partial class Player : CharacterBody3D
 			ApplyTexture(texture, IdleWalkColumns);
 		}
 
-		if (walking)
+		// 行走循环播放 Walk 图集，待机循环播放 Idle 图集（呼吸动画），两者帧数相同
+		float fps = walking ? AnimationFps : IdleFps;
+		if (texture != null && fps > 0.0f)
 		{
 			_frameTimer += dt;
-			float frameDuration = 1.0f / AnimationFps;
+			float frameDuration = 1.0f / fps;
 			while (_frameTimer >= frameDuration)
 			{
 				_frameTimer -= frameDuration;
