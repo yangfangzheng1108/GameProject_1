@@ -9,7 +9,7 @@
 | 相机 | `Camera3D` 透视投影，绕 X 轴 `-45°` 俯视 |
 | 地面 | 水平放置的 `PlaneMesh`，用 shader 按世界坐标平铺图块 |
 | 角色 / 建筑 / 植物 | `Sprite3D` 固定 `-45°` 倾角，不随相机转动 |
-| 缩放基准 | 素材 16 像素 = 1 格 = 1 世界单位（`pixel_size = 1/16`） |
+| 缩放基准 | 场景/敌人老素材 16 像素 = 1 格 = 1 世界单位（`pixel_size = 1/16`）；玩家新素材 48 像素 = 1 世界单位（`pixel_size = 1/48`） |
 | 遮挡关系 | 由 3D 深度缓冲自动处理，无需手写 Y 排序 |
 
 因为相机在 -45° 俯视，地面图块在画面上会被纵向压缩，形成“地面向远处延伸”的立体感；精灵统一向后倾 45°，在画面中心与视线垂直，像素画不会被压扁，离开中心时则通过透视自然产生角度变化，保留立体感。
@@ -51,21 +51,33 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
 
 ### 1. 角色（`assets/characters/`）
 
+玩家（新素材 `Character/Gamer`，30 帧长动画）：
+
+| 文件名 | 画布尺寸 | 帧布局 | 单帧尺寸 | 源素材 |
+| --- | --- | --- | --- | --- |
+| `player_idle.png` | 3840 × 512 | 30 列 × 4 行 | 128 × 128 | `Character/Gamer/preview_idle.png` |
+| `player_walk.png` | 3840 × 512 | 30 列 × 4 行 | 128 × 128 | `Character/Gamer/preview_walk.png` |
+| `player_attack.png` | 3840 × 512 | 30 列 × 4 行 | 128 × 128 | `Character/Gamer/preview_punch.png` |
+
+敌人（老素材，保持原样）：
+
 | 文件名 | 画布尺寸 | 帧布局 | 单帧尺寸 |
 | --- | --- | --- | --- |
-| `player_idle.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
-| `player_walk.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
-| `player_attack.png` | 240 × 192 | 6 列 × 4 行 | 40 × 48 |
 | `enemy_idle.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
 | `enemy_walk.png` | 160 × 192 | 4 列 × 4 行 | 40 × 48 |
 | `enemy_attack.png` | 240 × 192 | 6 列 × 4 行 | 40 × 48 |
 
 - 帧与帧之间**不能留空隙、不能加边框**，整张图被均匀切成对应列数 × 4 行。
-- 行 = 朝向，固定顺序：第 1 行左、第 2 行右、第 3 行上（背面）、第 4 行下（正面）。
-- 列 = 动画帧：待机 / 行走为 4 列，从左到右 0→3 循环播放，行走 9 帧/秒，待机固定用第 1 帧；攻击（Slash）为 6 列，0→5 顺序播放一遍，14 帧/秒，其中第 2~4 帧（帧号 1~3）为伤害判定生效帧，玩家在生效帧内按面朝方向出刀。
-- 每个单帧里角色**脚底贴在本格底边**、水平居中，四周留出透明余量（40 × 48 里角色本体约占 20 × 40 像素，和现有碰撞胶囊 r=0.42、高 2.1 匹配）。
-- 单帧尺寸可以换（比如 32 × 32 或 64 × 64），但**行数固定 4 行、行顺序不能变**，待机 / 行走固定 4 列、攻击固定 6 列；换尺寸后角色在画面里的大小会跟着变，需要同步改 `Player.tscn` / `Enemy.tscn` 的 `Sprite → pixel_size`（16 像素 = 1 世界单位，即 `1/16`）和胶囊尺寸。帧的左右居中偏移已由脚本按 `贴图宽度 / 列数` 自动计算，无需手改 `offset`。
-- `player_attack.png` 由素材包里的 `Character_Slash.png` 原样复制而来；敌人素材默认复用玩家图集并通过 `SpriteTint` 染成偏红色，替换成专属 PNG 时保持同名同尺寸即可。
+- 行 = 朝向，两套素材的行顺序不同：
+  - 玩家新素材（`Player.tscn` / `Player.cs`）：第 1 行下（正面）、第 2 行上（背面）、第 3 行左、第 4 行右；
+  - 敌人老素材（`Enemy.tscn` / `Enemy.cs`）：第 1 行左、第 2 行右、第 3 行上（背面）、第 4 行下（正面）。
+- 列 = 动画帧：
+  - 玩家：待机 / 行走各 30 列，从左到右 0→29 循环播放（行走 24 帧/秒，待机呼吸 12 帧/秒）；攻击（Punch）30 列，0→29 顺序播放一遍，36 帧/秒，其中第 11~15 帧（帧号 10~14）拳头完全伸出，为伤害判定生效帧。
+  - 敌人：待机 / 行走 4 列循环，行走 9 帧/秒，待机固定用第 1 帧；攻击（Slash）6 列，14 帧/秒，第 2~4 帧（帧号 1~3）为伤害判定生效帧。
+- 每个单帧里角色**脚底对齐本格底边、水平居中**，四周留出透明余量：老素材 40 × 48 里角色本体约占 17 × 35 像素；新素材 128 × 128 里角色本体约占 36 × 108 像素（底部约 10 像素透明留白）。
+- 单帧尺寸可以换，但**行数固定 4 行**；换尺寸后角色在画面里的大小会跟着变，需要同步改对应场景的 `Sprite → pixel_size` 和胶囊尺寸。帧的左右居中偏移已由脚本按 `贴图宽度 / 列数` 自动计算，无需手改 `offset`。
+- 缩放基准：敌人老素材 `16 像素 = 1 世界单位`（`pixel_size = 1/16`）；玩家新素材用 `48 像素 = 1 世界单位`（`pixel_size = 1/48 ≈ 0.020833334`），屏幕上角色身高与敌人一致（约 2.2 世界单位）。
+- 玩家素材由 `Character/Gamer/preview_idle.png`、`preview_walk.png`、`preview_punch.png` 原样复制覆盖而来（同目录 `preview_knockdown.png` 为击倒动画，当前玩法玩家血量无限、暂未使用）；敌人素材为老素材，默认复用旧图集并通过 `SpriteTint` 染成偏红色。
 
 ### 2. 建筑 / 植物 / 杂物（`assets/buildings|nature|props/`）
 
@@ -123,20 +135,21 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
 | `AirAcceleration` | 45 | 空中加速度，默认与地面一致，起跳后可自由移动 |
 | `JumpVelocity` | 7.5 | 起跳初速度，决定跳跃高度 |
 | `Gravity` | 22 | 重力加速度，越大下落越快 |
-| `AnimationFps` | 9 | 行走帧动画播放速度 |
-| `AttackFps` | 14 | 攻击帧动画播放速度 |
+| `AnimationFps` | 24 | 行走帧动画播放速度（30 帧一循环） |
+| `IdleFps` | 12 | 待机呼吸动画播放速度（30 帧一循环） |
+| `AttackFps` | 36 | 攻击（Punch）帧动画播放速度（30 帧一次） |
 | `JumpBufferTime` | 0.12 | 跳跃输入缓冲时间 |
 | `AttackBufferTime` | 0.15 | 攻击输入缓冲时间 |
-| `AttackDamage` | 25 | 每次挥砍伤害 |
-| `AttackActiveStartFrame` / `AttackActiveEndFrame` | 1 / 3 | 判定盒生效的帧区间（6 帧里的第 2~4 帧） |
-| `IdleTexture` | 待机图集 | 4×4 四方向待机图 |
-| `WalkTexture` | 行走图集 | 4×4 四方向行走图 |
-| `AttackTexture` | 攻击图集 | 6×4 四方向挥砍图 |
+| `AttackDamage` | 25 | 每次出拳伤害 |
+| `AttackActiveStartFrame` / `AttackActiveEndFrame` | 10 / 14 | 判定盒生效的帧区间（30 帧里的第 11~15 帧） |
+| `IdleTexture` | 待机图集 | 30×4 四方向待机图 |
+| `WalkTexture` | 行走图集 | 30×4 四方向行走图 |
+| `AttackTexture` | 攻击图集 | 30×4 四方向 Punch 图 |
 
 **主要逻辑**
 
 - `_Ready()`：取到 `Sprite`、`AttackHitbox`、`AttackHitbox/Shape`、`HealthBar` 子节点，初始化贴图、血量和判定盒（默认关闭）。
-- `ApplyTexture()`：换图集时设置 `Hframes`（待机 / 行走 4 列、攻击 6 列）与 `Vframes = 4`，并按 `贴图宽度 / 列数` 自动重算 `offset`，让单帧的水平中心对齐节点原点，所以替换不同帧宽的素材也不用改场景。
+- `ApplyTexture()`：换图集时设置 `Hframes`（待机 / 行走 / 攻击均为 30 列）与 `Vframes = 4`，并按 `贴图宽度 / 列数` 自动重算 `offset`，让单帧的水平中心对齐节点原点，所以替换不同帧宽的素材也不用改场景。
 - `_Input()`：用输入事件缓冲 `jump` 与 `attack`（`J` 键）按键，避免物理帧与渲染帧错位、或多键同时按下时丢按键。
 - `_PhysicsProcess()`：
   1. `Input.GetVector("move_left", "move_right", "move_forward", "move_back")` 取输入，转成世界方向 `(x, 0, z)`（屏幕上方 = 世界 -Z）；攻击期间（地面和空中）仍可按方向键正常移动，朝向锁定为出招方向；
@@ -144,16 +157,16 @@ The Fan-tasy Tileset (Free) 1.5.11/   原始美术素材（仅作备份，游戏
   3. 垂直方向：落地时可在按下跳跃键的瞬间获得 `JumpVelocity`（攻击中不响应跳跃）；空中持续受 `Gravity`；松开跳跃键且仍在上升时速度乘 0.45，实现“长按跳得高、轻点跳得矮”；
   4. `MoveAndSlide()` 执行移动，然后更新动画或推进攻击。
 - `UpdateDirection()`：按 X/Z 轴哪个分量更大，决定使用哪一行图集（右 / 左 / 背面 / 正面）。
-- `StartAttack() / UpdateAttack()`：切换到攻击图集，把 `AttackHitbox` 摆到面朝方向前方 1 格处；逐帧推进，仅在生效帧打开判定盒并检查重叠的 `Area`。命中敌人的胶囊 `Hurtbox` 时调用 `Enemy.TakeDamage(AttackDamage)`，同一刀对同一敌人只结算一次。
-- `UpdateAnimation()`：有移动输入时（地面或空中）循环播放行走帧（4 帧循环），否则回到待机第 0 帧。
+- `StartAttack() / UpdateAttack()`：切换到攻击图集（Punch），把 `AttackHitbox` 摆到面朝方向前方 1 格处；逐帧推进，仅在生效帧（默认帧 10~14）打开判定盒并检查重叠的 `Area`。命中敌人的胶囊 `Hurtbox` 时调用 `Enemy.TakeDamage(AttackDamage)`，同一拳对同一敌人只结算一次。
+- `UpdateAnimation()`：有移动输入时（地面或空中）按 `AnimationFps` 循环播放行走帧，否则按 `IdleFps` 循环播放待机呼吸帧。
 - `TakeDamage()`：由敌人攻击调用；玩家血量无限，不扣血、不会死亡，头顶血条始终保持满格。
 - `UpdateSpriteFrame()`：把 `FrameCoords` 设为 `(当前帧, 当前朝向行)`。
 
-**角色图集朝向约定**（`The Fan-tasy Tileset` 的排布）：
+**玩家角色图集朝向约定**（`Character/Gamer` 新素材的排布）：
 
 | 行号 | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| 朝向 | 左 | 右 | 上（背面） | 下（正面） |
+| 朝向 | 下（正面） | 上（背面） | 左 | 右 |
 
 ---
 
@@ -327,7 +340,7 @@ Main (Node3D)                      场景根节点
 
 ```
 Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / WalkTexture / AttackTexture
-├─ Shadow (Node3D)         脚下椭圆阴影，挂 BlobShadow.cs，贴地跟随、跳起缩小变淡
+├─ Shadow (Node3D)         脚下椭圆阴影，挂 BlobShadow.cs，Width 0.95 / Depth 0.6 / GroundOffset (0, 0, -0.295) 适配新素材脚底留白
 ├─ Sprite (Sprite3D)       角色贴图，固定 -45° 倾角
 ├─ CollisionShape3D        CapsuleShape3D，半径 0.42、高 2.1，中心在 y=1.05（脚底在 y=0）
 ├─ Hurtbox (Area3D)        受伤判定：layer 4（值 8），不主动监测、可被监测
@@ -341,10 +354,10 @@ Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / 
 
 | 属性 | 值 | 说明 |
 | --- | --- | --- |
-| `pixel_size` | 0.0625 | 16 像素 = 1 世界单位 |
-| `hframes / vframes` | 4 / 4 | 四方向 × 四帧（脚本切到攻击图集时自动改为 6 列） |
-| `frame_coords` | (0, 3) | 初始为正面待机 |
-| `centered` / `offset` | false / 由脚本计算 | 底边中点对齐节点原点（脚踩地面）；偏移按单帧宽度自动设为 `(-帧宽/2, 0)` |
+| `pixel_size` | 0.020833334 | 48 像素 = 1 世界单位（新素材 128 × 128 单帧） |
+| `hframes / vframes` | 30 / 4 | 四方向 × 30 帧（待机 / 行走 / 攻击均为 30 列） |
+| `frame_coords` | (0, 0) | 初始为正面待机 |
+| `centered` / `offset` | false / (-64, 0) | 底边中点对齐节点原点（脚踩地面）；偏移按单帧宽度自动设为 `(-帧宽/2, 0)` |
 | `alpha_cut` | Discard | 像素图使用 Alpha 裁剪，避免半透明排序问题 |
 | `texture_filter` | Nearest | 关闭线性过滤，保持像素锐利 |
 | `billboard` | Disabled | 关闭广告牌，精灵角度固定 |
@@ -352,7 +365,7 @@ Player (CharacterBody3D)   分组 player，挂 Player.cs，导出 IdleTexture / 
 
 ### 3. `scenes/Enemy.tscn`
 
-结构与 `Player.tscn` 相同，根节点为 `CharacterBody3D`、分组 `enemies`、挂 `Enemy.cs`，导出 `IdleTexture / WalkTexture / AttackTexture` 与 AI 参数。
+结构与 `Player.tscn` 相同，根节点为 `CharacterBody3D`、分组 `enemies`、挂 `Enemy.cs`，导出 `IdleTexture / WalkTexture / AttackTexture` 与 AI 参数。敌人仍使用老素材（`enemy_*.png`，16 像素 = 1 世界单位，4 列待机/行走、6 列攻击，朝向行顺序为左、右、上、下），与玩家新素材互不影响。
 
 ```
 Enemy (CharacterBody3D)    分组 enemies，挂 Enemy.cs
